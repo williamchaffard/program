@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
 <meta name="theme-color" content="#111110" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="Fonte" />
 <link rel="manifest" href="manifest.json" />
@@ -24,118 +25,265 @@
 
 <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
 <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-<script crossorigin src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
-<script type="text/babel" data-presets="react">
-const { useState, useEffect, useCallback, useMemo } = React;
-
+<script>
+const {
+  useState,
+  useEffect,
+  useCallback,
+  useMemo
+} = React;
 const STORAGE_KEY = "fonte:data";
 const uid = () => Math.random().toString(36).slice(2, 10);
-
-const CATEGORIES = [
-  { id: "weighted", label: "Poids x reps" },
-  { id: "bodyweight", label: "Poids du corps + lest" },
-  { id: "timed", label: "Temps" },
-];
+const CATEGORIES = [{
+  id: "weighted",
+  label: "Poids x reps"
+}, {
+  id: "bodyweight",
+  label: "Poids du corps + lest"
+}, {
+  id: "timed",
+  label: "Temps"
+}];
 
 // Bibliothèque construite à partir des deux programmes (William + Angel).
 // met = équivalent métabolique approximatif utilisé pour l'estimation calorique.
-const SEED_EXERCISES = [
-  { name: "Tractions lestées", category: "bodyweight", restSeconds: 180, met: 7 },
-  { name: "Dips lestés", category: "bodyweight", restSeconds: 180, met: 7 },
-  { name: "Face Pull à la corde", category: "weighted", restSeconds: 90, met: 4 },
-  { name: "Curl marteau lourd", category: "weighted", restSeconds: 120, met: 4 },
-  { name: "Triceps Katana poulie basse", category: "weighted", restSeconds: 90, met: 4 },
-  { name: "SDT Roumain (haltères)", category: "weighted", restSeconds: 150, met: 6 },
-  { name: "Lying Leg Curl", category: "weighted", restSeconds: 120, met: 4 },
-  { name: "Curl incliné haltères (45°)", category: "weighted", restSeconds: 120, met: 4 },
-  { name: "Triceps Pushdown corde", category: "weighted", restSeconds: 90, met: 4 },
-  { name: "Good Morning ou Hip Thrust", category: "weighted", restSeconds: 90, met: 6 },
-  { name: "Écarté vis-à-vis poulie", category: "weighted", restSeconds: 90, met: 4 },
-  { name: "Développé incliné haltères (30°)", category: "weighted", restSeconds: 150, met: 6 },
-  { name: "Développé couché haltères", category: "weighted", restSeconds: 180, met: 6 },
-  { name: "Rowing T-Bar / Banc coudes ouverts", category: "weighted", restSeconds: 120, met: 5 },
-  { name: "Oiseau poulie double unilatéral", category: "weighted", restSeconds: 90, met: 4 },
-  { name: "Hack Squat", category: "weighted", restSeconds: 180, met: 7 },
-  { name: "Presse unilatérale (pied bas)", category: "weighted", restSeconds: 120, met: 6 },
-  { name: "Leg Extension", category: "weighted", restSeconds: 90, met: 4 },
-  { name: "Mollets debout / presse", category: "weighted", restSeconds: 90, met: 3 },
-  { name: "Relevés de jambes suspendu", category: "bodyweight", restSeconds: 90, met: 4 },
-  { name: "Élévations latérales poulie basse", category: "weighted", restSeconds: 90, met: 4 },
-  { name: "Tirage horizontal neutre serré", category: "weighted", restSeconds: 120, met: 5 },
-  { name: "Curl barre EZ inversé", category: "weighted", restSeconds: 90, met: 4 },
-  { name: "Élévations latérales haltères", category: "weighted", restSeconds: 60, met: 4 },
-  { name: "Vacuum abdominal au sol", category: "timed", restSeconds: 60, met: 2 },
-  { name: "Hip Thrust (barre ou machine)", category: "weighted", restSeconds: 120, met: 6 },
-  { name: "Fentes bulgares avec appui", category: "weighted", restSeconds: 90, met: 6 },
-  { name: "Abducteurs machine (buste penché)", category: "weighted", restSeconds: 75, met: 4 },
-  { name: "Tirage vertical poulie prise large", category: "weighted", restSeconds: 105, met: 5 },
-  { name: "Tirage horizontal unilatéral", category: "weighted", restSeconds: 90, met: 5 },
-  { name: "Presse unilatérale (pied haut)", category: "weighted", restSeconds: 105, met: 6 },
-  { name: "Abducteurs machine (dos droit)", category: "weighted", restSeconds: 75, met: 4 },
-  { name: "Kickback fessier poulie basse", category: "weighted", restSeconds: 75, met: 4 },
-  { name: "Adducteurs à la machine", category: "weighted", restSeconds: 75, met: 3 },
-  { name: "Rowing assis prise neutre/corde", category: "weighted", restSeconds: 90, met: 5 },
-  { name: "Triceps extension corde poulie", category: "weighted", restSeconds: 75, met: 4 },
-  { name: "Stomach Vacuum", category: "timed", restSeconds: 60, met: 2 },
-  { name: "Planche statique ou Bird-Dog", category: "timed", restSeconds: 60, met: 3 },
-];
-
+const SEED_EXERCISES = [{
+  name: "Tractions lestées",
+  category: "bodyweight",
+  restSeconds: 180,
+  met: 7
+}, {
+  name: "Dips lestés",
+  category: "bodyweight",
+  restSeconds: 180,
+  met: 7
+}, {
+  name: "Face Pull à la corde",
+  category: "weighted",
+  restSeconds: 90,
+  met: 4
+}, {
+  name: "Curl marteau lourd",
+  category: "weighted",
+  restSeconds: 120,
+  met: 4
+}, {
+  name: "Triceps Katana poulie basse",
+  category: "weighted",
+  restSeconds: 90,
+  met: 4
+}, {
+  name: "SDT Roumain (haltères)",
+  category: "weighted",
+  restSeconds: 150,
+  met: 6
+}, {
+  name: "Lying Leg Curl",
+  category: "weighted",
+  restSeconds: 120,
+  met: 4
+}, {
+  name: "Curl incliné haltères (45°)",
+  category: "weighted",
+  restSeconds: 120,
+  met: 4
+}, {
+  name: "Triceps Pushdown corde",
+  category: "weighted",
+  restSeconds: 90,
+  met: 4
+}, {
+  name: "Good Morning ou Hip Thrust",
+  category: "weighted",
+  restSeconds: 90,
+  met: 6
+}, {
+  name: "Écarté vis-à-vis poulie",
+  category: "weighted",
+  restSeconds: 90,
+  met: 4
+}, {
+  name: "Développé incliné haltères (30°)",
+  category: "weighted",
+  restSeconds: 150,
+  met: 6
+}, {
+  name: "Développé couché haltères",
+  category: "weighted",
+  restSeconds: 180,
+  met: 6
+}, {
+  name: "Rowing T-Bar / Banc coudes ouverts",
+  category: "weighted",
+  restSeconds: 120,
+  met: 5
+}, {
+  name: "Oiseau poulie double unilatéral",
+  category: "weighted",
+  restSeconds: 90,
+  met: 4
+}, {
+  name: "Hack Squat",
+  category: "weighted",
+  restSeconds: 180,
+  met: 7
+}, {
+  name: "Presse unilatérale (pied bas)",
+  category: "weighted",
+  restSeconds: 120,
+  met: 6
+}, {
+  name: "Leg Extension",
+  category: "weighted",
+  restSeconds: 90,
+  met: 4
+}, {
+  name: "Mollets debout / presse",
+  category: "weighted",
+  restSeconds: 90,
+  met: 3
+}, {
+  name: "Relevés de jambes suspendu",
+  category: "bodyweight",
+  restSeconds: 90,
+  met: 4
+}, {
+  name: "Élévations latérales poulie basse",
+  category: "weighted",
+  restSeconds: 90,
+  met: 4
+}, {
+  name: "Tirage horizontal neutre serré",
+  category: "weighted",
+  restSeconds: 120,
+  met: 5
+}, {
+  name: "Curl barre EZ inversé",
+  category: "weighted",
+  restSeconds: 90,
+  met: 4
+}, {
+  name: "Élévations latérales haltères",
+  category: "weighted",
+  restSeconds: 60,
+  met: 4
+}, {
+  name: "Vacuum abdominal au sol",
+  category: "timed",
+  restSeconds: 60,
+  met: 2
+}, {
+  name: "Hip Thrust (barre ou machine)",
+  category: "weighted",
+  restSeconds: 120,
+  met: 6
+}, {
+  name: "Fentes bulgares avec appui",
+  category: "weighted",
+  restSeconds: 90,
+  met: 6
+}, {
+  name: "Abducteurs machine (buste penché)",
+  category: "weighted",
+  restSeconds: 75,
+  met: 4
+}, {
+  name: "Tirage vertical poulie prise large",
+  category: "weighted",
+  restSeconds: 105,
+  met: 5
+}, {
+  name: "Tirage horizontal unilatéral",
+  category: "weighted",
+  restSeconds: 90,
+  met: 5
+}, {
+  name: "Presse unilatérale (pied haut)",
+  category: "weighted",
+  restSeconds: 105,
+  met: 6
+}, {
+  name: "Abducteurs machine (dos droit)",
+  category: "weighted",
+  restSeconds: 75,
+  met: 4
+}, {
+  name: "Kickback fessier poulie basse",
+  category: "weighted",
+  restSeconds: 75,
+  met: 4
+}, {
+  name: "Adducteurs à la machine",
+  category: "weighted",
+  restSeconds: 75,
+  met: 3
+}, {
+  name: "Rowing assis prise neutre/corde",
+  category: "weighted",
+  restSeconds: 90,
+  met: 5
+}, {
+  name: "Triceps extension corde poulie",
+  category: "weighted",
+  restSeconds: 75,
+  met: 4
+}, {
+  name: "Stomach Vacuum",
+  category: "timed",
+  restSeconds: 60,
+  met: 2
+}, {
+  name: "Planche statique ou Bird-Dog",
+  category: "timed",
+  restSeconds: 60,
+  met: 3
+}];
 function buildDefaultExercises() {
-  return SEED_EXERCISES.map((e) => ({ id: uid(), ...e }));
-}
-
-function findByName(exercises, name) {
-  return exercises.find((e) => e.name === name);
-}
-
-function buildDefaultRoutines(exercises) {
-  const byName = (n) => findByName(exercises, n)?.id;
-  const routines = [
-    {
-      name: "William — Jour 1 Street Lifting & Posture",
-      names: ["Tractions lestées", "Dips lestés", "Face Pull à la corde", "Curl marteau lourd", "Triceps Katana poulie basse"],
-    },
-    {
-      name: "William — Jour 2 Chaîne postérieure & bras",
-      names: ["SDT Roumain (haltères)", "Lying Leg Curl", "Curl incliné haltères (45°)", "Triceps Pushdown corde", "Good Morning ou Hip Thrust"],
-    },
-    {
-      name: "William — Jour 4 Torse claviculaire & dos",
-      names: ["Écarté vis-à-vis poulie", "Développé incliné haltères (30°)", "Développé couché haltères", "Rowing T-Bar / Banc coudes ouverts", "Oiseau poulie double unilatéral"],
-    },
-    {
-      name: "William — Jour 5 Quadriceps & mollets",
-      names: ["Hack Squat", "Presse unilatérale (pied bas)", "Leg Extension", "Mollets debout / presse", "Relevés de jambes suspendu"],
-    },
-    {
-      name: "William — Jour 6 Épaules 3D & gainage",
-      names: ["Élévations latérales poulie basse", "Tirage horizontal neutre serré", "Curl barre EZ inversé", "Élévations latérales haltères", "Vacuum abdominal au sol"],
-    },
-    {
-      name: "Angel — Jour 1 Fessiers & ischios",
-      names: ["Hip Thrust (barre ou machine)", "SDT Roumain (haltères)", "Lying Leg Curl", "Fentes bulgares avec appui", "Abducteurs machine (buste penché)"],
-    },
-    {
-      name: "Angel — Jour 2 Haut du corps & bras fins",
-      names: ["Tirage vertical poulie prise large", "Élévations latérales haltères", "Triceps extension corde poulie", "Face Pull à la corde"],
-    },
-    {
-      name: "Angel — Jour 4 Moyen fessier & cuisses",
-      names: ["Presse unilatérale (pied haut)", "Abducteurs machine (dos droit)", "Kickback fessier poulie basse", "Leg Extension", "Adducteurs à la machine"],
-    },
-    {
-      name: "Angel — Jour 5 Dos, bras & ventre plat",
-      names: ["Rowing assis prise neutre/corde", "Curl marteau lourd", "Triceps Katana poulie basse", "Stomach Vacuum", "Planche statique ou Bird-Dog"],
-    },
-  ];
-  return routines.map((r) => ({
+  return SEED_EXERCISES.map(e => ({
     id: uid(),
-    name: r.name,
-    exerciseIds: r.names.map(byName).filter(Boolean),
+    ...e
   }));
 }
-
+function findByName(exercises, name) {
+  return exercises.find(e => e.name === name);
+}
+function buildDefaultRoutines(exercises) {
+  const byName = n => findByName(exercises, n)?.id;
+  const routines = [{
+    name: "William — Jour 1 Street Lifting & Posture",
+    names: ["Tractions lestées", "Dips lestés", "Face Pull à la corde", "Curl marteau lourd", "Triceps Katana poulie basse"]
+  }, {
+    name: "William — Jour 2 Chaîne postérieure & bras",
+    names: ["SDT Roumain (haltères)", "Lying Leg Curl", "Curl incliné haltères (45°)", "Triceps Pushdown corde", "Good Morning ou Hip Thrust"]
+  }, {
+    name: "William — Jour 4 Torse claviculaire & dos",
+    names: ["Écarté vis-à-vis poulie", "Développé incliné haltères (30°)", "Développé couché haltères", "Rowing T-Bar / Banc coudes ouverts", "Oiseau poulie double unilatéral"]
+  }, {
+    name: "William — Jour 5 Quadriceps & mollets",
+    names: ["Hack Squat", "Presse unilatérale (pied bas)", "Leg Extension", "Mollets debout / presse", "Relevés de jambes suspendu"]
+  }, {
+    name: "William — Jour 6 Épaules 3D & gainage",
+    names: ["Élévations latérales poulie basse", "Tirage horizontal neutre serré", "Curl barre EZ inversé", "Élévations latérales haltères", "Vacuum abdominal au sol"]
+  }, {
+    name: "Angel — Jour 1 Fessiers & ischios",
+    names: ["Hip Thrust (barre ou machine)", "SDT Roumain (haltères)", "Lying Leg Curl", "Fentes bulgares avec appui", "Abducteurs machine (buste penché)"]
+  }, {
+    name: "Angel — Jour 2 Haut du corps & bras fins",
+    names: ["Tirage vertical poulie prise large", "Élévations latérales haltères", "Triceps extension corde poulie", "Face Pull à la corde"]
+  }, {
+    name: "Angel — Jour 4 Moyen fessier & cuisses",
+    names: ["Presse unilatérale (pied haut)", "Abducteurs machine (dos droit)", "Kickback fessier poulie basse", "Leg Extension", "Adducteurs à la machine"]
+  }, {
+    name: "Angel — Jour 5 Dos, bras & ventre plat",
+    names: ["Rowing assis prise neutre/corde", "Curl marteau lourd", "Triceps Katana poulie basse", "Stomach Vacuum", "Planche statique ou Bird-Dog"]
+  }];
+  return routines.map(r => ({
+    id: uid(),
+    name: r.name,
+    exerciseIds: r.names.map(byName).filter(Boolean)
+  }));
+}
 function emptyData() {
   const exercises = buildDefaultExercises();
   return {
@@ -143,28 +291,29 @@ function emptyData() {
     routines: buildDefaultRoutines(exercises),
     workouts: [],
     activeWorkout: null,
-    settings: { bodyWeightKg: 70 },
+    settings: {
+      bodyWeightKg: 70
+    }
   };
 }
-
 function loadData() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (!parsed.settings) parsed.settings = { bodyWeightKg: 70 };
+      if (!parsed.settings) parsed.settings = {
+        bodyWeightKg: 70
+      };
       return parsed;
     }
   } catch (e) {}
   return emptyData();
 }
-
 function saveData(data) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   } catch (e) {}
 }
-
 function estimate1RM(weight, reps) {
   if (!weight || !reps) return 0;
   return Math.round(weight * (1 + reps / 30));
@@ -175,37 +324,30 @@ function estimate1RM(weight, reps) {
 function kcalPerSet(met, bodyWeightKg) {
   return met * 3.5 * bodyWeightKg * 0.6 / 200;
 }
-
 function lastCompletedSetsFor(workouts, exerciseId) {
   for (let i = workouts.length - 1; i >= 0; i--) {
     const w = workouts[i];
-    const sets = (w.sets || []).filter((s) => s.exerciseId === exerciseId && s.done);
+    const sets = (w.sets || []).filter(s => s.exerciseId === exerciseId && s.done);
     if (sets.length) return sets;
   }
   return [];
 }
-
 function sessionKcal(sets, exercises, bodyWeightKg) {
-  return sets
-    .filter((s) => s.done)
-    .reduce((acc, s) => {
-      const ex = exercises.find((e) => e.id === s.exerciseId);
-      return acc + kcalPerSet(ex ? ex.met : 4, bodyWeightKg);
-    }, 0);
+  return sets.filter(s => s.done).reduce((acc, s) => {
+    const ex = exercises.find(e => e.id === s.exerciseId);
+    return acc + kcalPerSet(ex ? ex.met : 4, bodyWeightKg);
+  }, 0);
 }
-
 function Fonte() {
   const [data, setData] = useState(loadData);
   const [tab, setTab] = useState("live");
   const [restEndsAt, setRestEndsAt] = useState(null);
   const [restLeft, setRestLeft] = useState(0);
   const [showSettings, setShowSettings] = useState(false);
-
-  const persist = useCallback((next) => {
+  const persist = useCallback(next => {
     setData(next);
     saveData(next);
   }, []);
-
   useEffect(() => {
     if (!restEndsAt) return;
     const t = setInterval(() => {
@@ -218,35 +360,39 @@ function Fonte() {
     }, 250);
     return () => clearInterval(t);
   }, [restEndsAt]);
-
-  const startRest = (seconds) => {
+  const startRest = seconds => {
     setRestEndsAt(Date.now() + seconds * 1000);
     setRestLeft(seconds);
   };
-
   const active = data.activeWorkout;
   const bodyWeightKg = data.settings?.bodyWeightKg || 70;
-
-  const startWorkout = (routine) => {
+  const startWorkout = routine => {
     const w = {
       id: uid(),
       routineId: routine ? routine.id : null,
       name: routine ? routine.name : "Séance libre",
       exerciseIds: routine ? routine.exerciseIds : [],
       startedAt: Date.now(),
-      sets: [],
+      sets: []
     };
-    persist({ ...data, activeWorkout: w });
+    persist({
+      ...data,
+      activeWorkout: w
+    });
     setTab("live");
   };
-
-  const addExerciseToActive = (exerciseId) => {
+  const addExerciseToActive = exerciseId => {
     if (!active) return;
     if (active.exerciseIds.includes(exerciseId)) return;
-    persist({ ...data, activeWorkout: { ...active, exerciseIds: [...active.exerciseIds, exerciseId] } });
+    persist({
+      ...data,
+      activeWorkout: {
+        ...active,
+        exerciseIds: [...active.exerciseIds, exerciseId]
+      }
+    });
   };
-
-  const addSet = (exerciseId) => {
+  const addSet = exerciseId => {
     if (!active) return;
     const prev = lastCompletedSetsFor(data.workouts, exerciseId);
     const prevLast = prev[prev.length - 1];
@@ -255,480 +401,964 @@ function Fonte() {
       exerciseId,
       weight: prevLast ? prevLast.weight : 0,
       reps: prevLast ? prevLast.reps : 0,
-      done: false,
+      done: false
     };
-    persist({ ...data, activeWorkout: { ...active, sets: [...active.sets, newSet] } });
+    persist({
+      ...data,
+      activeWorkout: {
+        ...active,
+        sets: [...active.sets, newSet]
+      }
+    });
   };
-
   const updateSet = (setId, patch) => {
     if (!active) return;
-    const sets = active.sets.map((s) => (s.id === setId ? { ...s, ...patch } : s));
-    persist({ ...data, activeWorkout: { ...active, sets } });
+    const sets = active.sets.map(s => s.id === setId ? {
+      ...s,
+      ...patch
+    } : s);
+    persist({
+      ...data,
+      activeWorkout: {
+        ...active,
+        sets
+      }
+    });
   };
-
   const toggleSetDone = (setId, restSeconds) => {
-    const s = active.sets.find((s) => s.id === setId);
+    const s = active.sets.find(s => s.id === setId);
     if (!s) return;
     const nowDone = !s.done;
-    updateSet(setId, { done: nowDone });
+    updateSet(setId, {
+      done: nowDone
+    });
     if (nowDone) startRest(restSeconds);
   };
-
-  const removeSet = (setId) => {
+  const removeSet = setId => {
     if (!active) return;
-    persist({ ...data, activeWorkout: { ...active, sets: active.sets.filter((s) => s.id !== setId) } });
+    persist({
+      ...data,
+      activeWorkout: {
+        ...active,
+        sets: active.sets.filter(s => s.id !== setId)
+      }
+    });
   };
-
   const finishWorkout = () => {
     if (!active) return;
     const totalKcal = Math.round(sessionKcal(active.sets, data.exercises, bodyWeightKg));
-    const w = { ...active, endedAt: Date.now(), totalKcal };
-    persist({ ...data, workouts: [...data.workouts, w], activeWorkout: null });
+    const w = {
+      ...active,
+      endedAt: Date.now(),
+      totalKcal
+    };
+    persist({
+      ...data,
+      workouts: [...data.workouts, w],
+      activeWorkout: null
+    });
     setRestEndsAt(null);
     setTab("history");
   };
-
   const discardWorkout = () => {
-    persist({ ...data, activeWorkout: null });
+    persist({
+      ...data,
+      activeWorkout: null
+    });
     setRestEndsAt(null);
   };
-
   const createRoutine = (name, exerciseIds) => {
-    const r = { id: uid(), name, exerciseIds };
-    persist({ ...data, routines: [...data.routines, r] });
+    const r = {
+      id: uid(),
+      name,
+      exerciseIds
+    };
+    persist({
+      ...data,
+      routines: [...data.routines, r]
+    });
   };
-
-  const deleteRoutine = (id) => {
-    persist({ ...data, routines: data.routines.filter((r) => r.id !== id) });
+  const deleteRoutine = id => {
+    persist({
+      ...data,
+      routines: data.routines.filter(r => r.id !== id)
+    });
   };
-
   const addCustomExercise = (name, category) => {
-    const e = { id: uid(), name, category, restSeconds: 90, met: 4 };
-    persist({ ...data, exercises: [...data.exercises, e] });
+    const e = {
+      id: uid(),
+      name,
+      category,
+      restSeconds: 90,
+      met: 4
+    };
+    persist({
+      ...data,
+      exercises: [...data.exercises, e]
+    });
     return e;
   };
-
   const updateExerciseRest = (exerciseId, seconds) => {
-    const exercises = data.exercises.map((e) => (e.id === exerciseId ? { ...e, restSeconds: seconds } : e));
-    persist({ ...data, exercises });
+    const exercises = data.exercises.map(e => e.id === exerciseId ? {
+      ...e,
+      restSeconds: seconds
+    } : e);
+    persist({
+      ...data,
+      exercises
+    });
   };
-
-  const updateBodyWeight = (kg) => {
-    persist({ ...data, settings: { ...data.settings, bodyWeightKg: kg } });
+  const updateBodyWeight = kg => {
+    persist({
+      ...data,
+      settings: {
+        ...data.settings,
+        bodyWeightKg: kg
+      }
+    });
   };
-
   const liveKcal = active ? sessionKcal(active.sets, data.exercises, bodyWeightKg) : 0;
-
-  return (
-    <div style={sx.appShell}>
-      <div style={sx.header}>
-        <button style={sx.logoBtn} onClick={() => setShowSettings((v) => !v)}>FONTE</button>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          {active && <div style={sx.kcalBadge}>{Math.round(liveKcal)} kcal</div>}
-          {restEndsAt && (
-            <div style={sx.restBadge}>
-              repos {String(Math.floor(restLeft / 60)).padStart(1, "0")}:{String(restLeft % 60).padStart(2, "0")}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {showSettings && (
-        <div style={sx.settingsPanel}>
-          <span style={{ fontSize: 13, color: C.textDim }}>Poids corporel (kg), utilisé pour l'estimation calorique</span>
-          <input
-            type="number"
-            style={{ ...sx.textInput, marginTop: 6, marginBottom: 0 }}
-            value={bodyWeightKg}
-            onChange={(e) => updateBodyWeight(parseFloat(e.target.value) || 0)}
-          />
-        </div>
-      )}
-
-      <div style={sx.body}>
-        {tab === "live" && (
-          <LiveTab
-            data={data}
-            active={active}
-            bodyWeightKg={bodyWeightKg}
-            onStart={startWorkout}
-            onAddExercise={addExerciseToActive}
-            onAddSet={addSet}
-            onUpdateSet={updateSet}
-            onToggleSet={toggleSetDone}
-            onRemoveSet={removeSet}
-            onFinish={finishWorkout}
-            onDiscard={discardWorkout}
-            onAddCustomExercise={addCustomExercise}
-            onUpdateExerciseRest={updateExerciseRest}
-          />
-        )}
-        {tab === "routines" && (
-          <RoutinesTab data={data} onCreate={createRoutine} onDelete={deleteRoutine} onStart={startWorkout} />
-        )}
-        {tab === "history" && <HistoryTab data={data} />}
-      </div>
-
-      <nav style={sx.nav}>
-        <NavButton active={tab === "live"} onClick={() => setTab("live")} label="Séance" />
-        <NavButton active={tab === "routines"} onClick={() => setTab("routines")} label="Routines" />
-        <NavButton active={tab === "history"} onClick={() => setTab("history")} label="Historique" />
-      </nav>
-    </div>
-  );
+  return /*#__PURE__*/React.createElement("div", {
+    style: sx.appShell
+  }, /*#__PURE__*/React.createElement("div", {
+    style: sx.header
+  }, /*#__PURE__*/React.createElement("button", {
+    style: sx.logoBtn,
+    onClick: () => setShowSettings(v => !v)
+  }, "FONTE"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      alignItems: "center",
+      gap: 8
+    }
+  }, active && /*#__PURE__*/React.createElement("div", {
+    style: sx.kcalBadge
+  }, Math.round(liveKcal), " kcal"), restEndsAt && /*#__PURE__*/React.createElement("div", {
+    style: sx.restBadge
+  }, "repos ", String(Math.floor(restLeft / 60)).padStart(1, "0"), ":", String(restLeft % 60).padStart(2, "0")))), showSettings && /*#__PURE__*/React.createElement("div", {
+    style: sx.settingsPanel
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 13,
+      color: C.textDim
+    }
+  }, "Poids corporel (kg), utilisé pour l'estimation calorique"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    style: {
+      ...sx.textInput,
+      marginTop: 6,
+      marginBottom: 0
+    },
+    value: bodyWeightKg,
+    onChange: e => updateBodyWeight(parseFloat(e.target.value) || 0)
+  })), /*#__PURE__*/React.createElement("div", {
+    style: sx.body
+  }, tab === "live" && /*#__PURE__*/React.createElement(LiveTab, {
+    data: data,
+    active: active,
+    bodyWeightKg: bodyWeightKg,
+    onStart: startWorkout,
+    onAddExercise: addExerciseToActive,
+    onAddSet: addSet,
+    onUpdateSet: updateSet,
+    onToggleSet: toggleSetDone,
+    onRemoveSet: removeSet,
+    onFinish: finishWorkout,
+    onDiscard: discardWorkout,
+    onAddCustomExercise: addCustomExercise,
+    onUpdateExerciseRest: updateExerciseRest
+  }), tab === "routines" && /*#__PURE__*/React.createElement(RoutinesTab, {
+    data: data,
+    onCreate: createRoutine,
+    onDelete: deleteRoutine,
+    onStart: startWorkout
+  }), tab === "history" && /*#__PURE__*/React.createElement(HistoryTab, {
+    data: data
+  })), /*#__PURE__*/React.createElement("nav", {
+    style: sx.nav
+  }, /*#__PURE__*/React.createElement(NavButton, {
+    active: tab === "live",
+    onClick: () => setTab("live"),
+    label: "Séance"
+  }), /*#__PURE__*/React.createElement(NavButton, {
+    active: tab === "routines",
+    onClick: () => setTab("routines"),
+    label: "Routines"
+  }), /*#__PURE__*/React.createElement(NavButton, {
+    active: tab === "history",
+    onClick: () => setTab("history"),
+    label: "Historique"
+  })));
 }
-
-function NavButton({ active, onClick, label }) {
-  return (
-    <button
-      onClick={onClick}
-      style={{ ...sx.navBtn, color: active ? C.accent : C.textDim, borderTop: active ? `2px solid ${C.accent}` : "2px solid transparent" }}
-    >
-      {label}
-    </button>
-  );
+function NavButton({
+  active,
+  onClick,
+  label
+}) {
+  return /*#__PURE__*/React.createElement("button", {
+    onClick: onClick,
+    style: {
+      ...sx.navBtn,
+      color: active ? C.accent : C.textDim,
+      borderTop: active ? `2px solid ${C.accent}` : "2px solid transparent"
+    }
+  }, label);
 }
-
-function LiveTab({ data, active, bodyWeightKg, onStart, onAddExercise, onAddSet, onUpdateSet, onToggleSet, onRemoveSet, onFinish, onDiscard, onAddCustomExercise, onUpdateExerciseRest }) {
+function LiveTab({
+  data,
+  active,
+  bodyWeightKg,
+  onStart,
+  onAddExercise,
+  onAddSet,
+  onUpdateSet,
+  onToggleSet,
+  onRemoveSet,
+  onFinish,
+  onDiscard,
+  onAddCustomExercise,
+  onUpdateExerciseRest
+}) {
   const [showAddExercise, setShowAddExercise] = useState(false);
-
   if (!active) {
-    return (
-      <div style={{ padding: "24px 16px" }}>
-        <div style={sx.sectionLabel}>Démarrer</div>
-        <button style={sx.primaryBtn} onClick={() => onStart(null)}>+ Séance libre</button>
-        {data.routines.length > 0 && (
-          <React.Fragment>
-            <div style={{ ...sx.sectionLabel, marginTop: 28 }}>Routines</div>
-            {data.routines.map((r) => (
-              <button key={r.id} style={sx.listRow} onClick={() => onStart(r)}>
-                <span style={{ fontWeight: 500 }}>{r.name}</span>
-                <span style={{ color: C.textDim, fontSize: 13 }}>{r.exerciseIds.length} exos</span>
-              </button>
-            ))}
-          </React.Fragment>
-        )}
-      </div>
-    );
+    return /*#__PURE__*/React.createElement("div", {
+      style: {
+        padding: "24px 16px"
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: sx.sectionLabel
+    }, "Démarrer"), /*#__PURE__*/React.createElement("button", {
+      style: sx.primaryBtn,
+      onClick: () => onStart(null)
+    }, "+ Séance libre"), data.routines.length > 0 && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+      style: {
+        ...sx.sectionLabel,
+        marginTop: 28
+      }
+    }, "Routines"), data.routines.map(r => /*#__PURE__*/React.createElement("button", {
+      key: r.id,
+      style: sx.listRow,
+      onClick: () => onStart(r)
+    }, /*#__PURE__*/React.createElement("span", {
+      style: {
+        fontWeight: 500
+      }
+    }, r.name), /*#__PURE__*/React.createElement("span", {
+      style: {
+        color: C.textDim,
+        fontSize: 13
+      }
+    }, r.exerciseIds.length, " exos")))));
   }
-
-  const exercises = active.exerciseIds.map((id) => data.exercises.find((e) => e.id === id)).filter(Boolean);
-  const availableExercises = data.exercises.filter((e) => !active.exerciseIds.includes(e.id));
+  const exercises = active.exerciseIds.map(id => data.exercises.find(e => e.id === id)).filter(Boolean);
+  const availableExercises = data.exercises.filter(e => !active.exerciseIds.includes(e.id));
   const kcal = Math.round(sessionKcal(active.sets, data.exercises, bodyWeightKg));
-
-  return (
-    <div style={{ padding: "16px 16px 8px" }}>
-      <div style={sx.liveHeaderRow}>
-        <span style={{ fontWeight: 500, fontSize: 15 }}>{active.name}</span>
-        <div style={{ display: "flex", gap: 8 }}>
-          <button style={sx.smallGhostBtn} onClick={onDiscard}>Annuler</button>
-          <button style={sx.smallAccentBtn} onClick={onFinish}>Terminer</button>
-        </div>
-      </div>
-
-      {exercises.map((ex) => (
-        <ExerciseBlock
-          key={ex.id}
-          exercise={ex}
-          sets={active.sets.filter((s) => s.exerciseId === ex.id)}
-          previousSets={lastCompletedSetsFor(data.workouts, ex.id)}
-          bodyWeightKg={bodyWeightKg}
-          onAddSet={() => onAddSet(ex.id)}
-          onUpdateSet={onUpdateSet}
-          onToggleSet={onToggleSet}
-          onRemoveSet={onRemoveSet}
-          onUpdateRest={(sec) => onUpdateExerciseRest(ex.id, sec)}
-        />
-      ))}
-
-      {!showAddExercise && <button style={sx.dashedBtn} onClick={() => setShowAddExercise(true)}>+ Ajouter un exercice</button>}
-      {showAddExercise && (
-        <ExercisePicker
-          exercises={availableExercises}
-          onPick={(id) => { onAddExercise(id); setShowAddExercise(false); }}
-          onCreate={(name, cat) => {
-            const e = onAddCustomExercise(name, cat);
-            onAddExercise(e.id);
-            setShowAddExercise(false);
-          }}
-          onClose={() => setShowAddExercise(false)}
-        />
-      )}
-
-      {exercises.length > 0 && (
-        <div style={sx.sessionTotal}>Total séance estimé : {kcal} kcal</div>
-      )}
-    </div>
-  );
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      padding: "16px 16px 8px"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: sx.liveHeaderRow
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontWeight: 500,
+      fontSize: 15
+    }
+  }, active.name), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 8
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    style: sx.smallGhostBtn,
+    onClick: onDiscard
+  }, "Annuler"), /*#__PURE__*/React.createElement("button", {
+    style: sx.smallAccentBtn,
+    onClick: onFinish
+  }, "Terminer"))), exercises.map(ex => /*#__PURE__*/React.createElement(ExerciseBlock, {
+    key: ex.id,
+    exercise: ex,
+    sets: active.sets.filter(s => s.exerciseId === ex.id),
+    previousSets: lastCompletedSetsFor(data.workouts, ex.id),
+    bodyWeightKg: bodyWeightKg,
+    onAddSet: () => onAddSet(ex.id),
+    onUpdateSet: onUpdateSet,
+    onToggleSet: onToggleSet,
+    onRemoveSet: onRemoveSet,
+    onUpdateRest: sec => onUpdateExerciseRest(ex.id, sec)
+  })), !showAddExercise && /*#__PURE__*/React.createElement("button", {
+    style: sx.dashedBtn,
+    onClick: () => setShowAddExercise(true)
+  }, "+ Ajouter un exercice"), showAddExercise && /*#__PURE__*/React.createElement(ExercisePicker, {
+    exercises: availableExercises,
+    onPick: id => {
+      onAddExercise(id);
+      setShowAddExercise(false);
+    },
+    onCreate: (name, cat) => {
+      const e = onAddCustomExercise(name, cat);
+      onAddExercise(e.id);
+      setShowAddExercise(false);
+    },
+    onClose: () => setShowAddExercise(false)
+  }), exercises.length > 0 && /*#__PURE__*/React.createElement("div", {
+    style: sx.sessionTotal
+  }, "Total séance estimé : ", kcal, " kcal"));
 }
-
-function ExerciseBlock({ exercise, sets, previousSets, bodyWeightKg, onAddSet, onUpdateSet, onToggleSet, onRemoveSet, onUpdateRest }) {
+function ExerciseBlock({
+  exercise,
+  sets,
+  previousSets,
+  bodyWeightKg,
+  onAddSet,
+  onUpdateSet,
+  onToggleSet,
+  onRemoveSet,
+  onUpdateRest
+}) {
   const isTimed = exercise.category === "timed";
-  const doneKcal = Math.round(sets.filter((s) => s.done).length * kcalPerSet(exercise.met, bodyWeightKg));
-
-  return (
-    <div style={sx.card}>
-      <div style={sx.exHeaderRow}>
-        <span style={{ fontWeight: 500 }}>{exercise.name}</span>
-        <div style={sx.restEditor}>
-          <span style={{ fontSize: 11, color: C.textDim }}>repos</span>
-          <input
-            type="number"
-            value={exercise.restSeconds}
-            onChange={(e) => onUpdateRest(parseInt(e.target.value) || 0)}
-            style={sx.restInput}
-          />
-          <span style={{ fontSize: 11, color: C.textDim }}>s</span>
-        </div>
-      </div>
-      <div style={sx.setGridHeader}>
-        <span>Série</span>
-        <span>{isTimed ? "Temps (s)" : "Poids (kg)"}</span>
-        <span>{isTimed ? "" : "Reps"}</span>
-        <span></span>
-      </div>
-      {sets.map((s, i) => {
-        const prev = previousSets[i];
-        return (
-          <div key={s.id} style={sx.setRow}>
-            <span style={sx.setIndex}>{i + 1}</span>
-            <input
-              type="number" inputMode="decimal" value={s.weight}
-              placeholder={prev ? String(prev.weight) : "0"}
-              onChange={(e) => onUpdateSet(s.id, { weight: parseFloat(e.target.value) || 0 })}
-              style={{ ...sx.numInput, opacity: s.done ? 0.55 : 1 }}
-            />
-            {!isTimed && (
-              <input
-                type="number" inputMode="numeric" value={s.reps}
-                placeholder={prev ? String(prev.reps) : "0"}
-                onChange={(e) => onUpdateSet(s.id, { reps: parseInt(e.target.value) || 0 })}
-                style={{ ...sx.numInput, opacity: s.done ? 0.55 : 1 }}
-              />
-            )}
-            {isTimed && <span></span>}
-            <div style={{ display: "flex", gap: 6 }}>
-              <button
-                onClick={() => onToggleSet(s.id, exercise.restSeconds)}
-                style={{ ...sx.checkBtn, background: s.done ? C.accent : "transparent", borderColor: s.done ? C.accent : C.border, color: s.done ? "#161412" : C.text }}
-                aria-label="Valider la série"
-              >✓</button>
-              <button onClick={() => onRemoveSet(s.id)} style={sx.removeBtn} aria-label="Supprimer">×</button>
-            </div>
-          </div>
-        );
-      })}
-      {previousSets.length > 0 && (
-        <div style={sx.ghostRow}>
-          précédent: {previousSets.map((s) => (isTimed ? `${s.weight}s` : `${s.weight}×${s.reps}`)).join(", ")}
-        </div>
-      )}
-      <div style={sx.exFooterRow}>
-        <button style={sx.addSetBtn} onClick={onAddSet}>+ Série</button>
-        <span style={{ fontSize: 11, color: C.textDim, fontFamily: "monospace" }}>{doneKcal} kcal</span>
-      </div>
-    </div>
-  );
+  const doneKcal = Math.round(sets.filter(s => s.done).length * kcalPerSet(exercise.met, bodyWeightKg));
+  return /*#__PURE__*/React.createElement("div", {
+    style: sx.card
+  }, /*#__PURE__*/React.createElement("div", {
+    style: sx.exHeaderRow
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontWeight: 500
+    }
+  }, exercise.name), /*#__PURE__*/React.createElement("div", {
+    style: sx.restEditor
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 11,
+      color: C.textDim
+    }
+  }, "repos"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    value: exercise.restSeconds,
+    onChange: e => onUpdateRest(parseInt(e.target.value) || 0),
+    style: sx.restInput
+  }), /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 11,
+      color: C.textDim
+    }
+  }, "s"))), /*#__PURE__*/React.createElement("div", {
+    style: sx.setGridHeader
+  }, /*#__PURE__*/React.createElement("span", null, "Série"), /*#__PURE__*/React.createElement("span", null, isTimed ? "Temps (s)" : "Poids (kg)"), /*#__PURE__*/React.createElement("span", null, isTimed ? "" : "Reps"), /*#__PURE__*/React.createElement("span", null)), sets.map((s, i) => {
+    const prev = previousSets[i];
+    return /*#__PURE__*/React.createElement("div", {
+      key: s.id,
+      style: sx.setRow
+    }, /*#__PURE__*/React.createElement("span", {
+      style: sx.setIndex
+    }, i + 1), /*#__PURE__*/React.createElement("input", {
+      type: "number",
+      inputMode: "decimal",
+      value: s.weight,
+      placeholder: prev ? String(prev.weight) : "0",
+      onChange: e => onUpdateSet(s.id, {
+        weight: parseFloat(e.target.value) || 0
+      }),
+      style: {
+        ...sx.numInput,
+        opacity: s.done ? 0.55 : 1
+      }
+    }), !isTimed && /*#__PURE__*/React.createElement("input", {
+      type: "number",
+      inputMode: "numeric",
+      value: s.reps,
+      placeholder: prev ? String(prev.reps) : "0",
+      onChange: e => onUpdateSet(s.id, {
+        reps: parseInt(e.target.value) || 0
+      }),
+      style: {
+        ...sx.numInput,
+        opacity: s.done ? 0.55 : 1
+      }
+    }), isTimed && /*#__PURE__*/React.createElement("span", null), /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        gap: 6
+      }
+    }, /*#__PURE__*/React.createElement("button", {
+      onClick: () => onToggleSet(s.id, exercise.restSeconds),
+      style: {
+        ...sx.checkBtn,
+        background: s.done ? C.accent : "transparent",
+        borderColor: s.done ? C.accent : C.border,
+        color: s.done ? "#161412" : C.text
+      },
+      "aria-label": "Valider la série"
+    }, "✓"), /*#__PURE__*/React.createElement("button", {
+      onClick: () => onRemoveSet(s.id),
+      style: sx.removeBtn,
+      "aria-label": "Supprimer"
+    }, "×")));
+  }), previousSets.length > 0 && /*#__PURE__*/React.createElement("div", {
+    style: sx.ghostRow
+  }, "précédent: ", previousSets.map(s => isTimed ? `${s.weight}s` : `${s.weight}×${s.reps}`).join(", ")), /*#__PURE__*/React.createElement("div", {
+    style: sx.exFooterRow
+  }, /*#__PURE__*/React.createElement("button", {
+    style: sx.addSetBtn,
+    onClick: onAddSet
+  }, "+ Série"), /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 11,
+      color: C.textDim,
+      fontFamily: "monospace"
+    }
+  }, doneKcal, " kcal")));
 }
-
-function ExercisePicker({ exercises, onPick, onCreate, onClose }) {
+function ExercisePicker({
+  exercises,
+  onPick,
+  onCreate,
+  onClose
+}) {
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
   const [cat, setCat] = useState("weighted");
   const [query, setQuery] = useState("");
-
-  const filtered = exercises.filter((e) => e.name.toLowerCase().includes(query.toLowerCase()));
-
-  return (
-    <div style={sx.card}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-        <span style={{ fontWeight: 500, fontSize: 14 }}>Choisir un exercice</span>
-        <button style={sx.smallGhostBtn} onClick={onClose}>Fermer</button>
-      </div>
-      <input style={sx.textInput} placeholder="Rechercher…" value={query} onChange={(e) => setQuery(e.target.value)} />
-      <div style={{ maxHeight: 260, overflowY: "auto" }}>
-        {filtered.map((e) => (
-          <button key={e.id} style={sx.listRow} onClick={() => onPick(e.id)}>
-            <span>{e.name}</span>
-            <span style={{ color: C.textDim, fontSize: 12 }}>{CATEGORIES.find((c) => c.id === e.category)?.label}</span>
-          </button>
-        ))}
-      </div>
-      {!creating && <button style={sx.dashedBtn} onClick={() => setCreating(true)}>+ Nouvel exercice</button>}
-      {creating && (
-        <div style={{ marginTop: 8 }}>
-          <input style={sx.textInput} placeholder="Nom de l'exercice" value={name} onChange={(e) => setName(e.target.value)} />
-          <select style={sx.textInput} value={cat} onChange={(e) => setCat(e.target.value)}>
-            {CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
-          </select>
-          <button style={sx.primaryBtn} onClick={() => {
-            if (!name.trim()) return;
-            onCreate(name.trim(), cat);
-            setName("");
-            setCreating(false);
-          }}>Créer et ajouter</button>
-        </div>
-      )}
-    </div>
-  );
+  const filtered = exercises.filter(e => e.name.toLowerCase().includes(query.toLowerCase()));
+  return /*#__PURE__*/React.createElement("div", {
+    style: sx.card
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center",
+      marginBottom: 10
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontWeight: 500,
+      fontSize: 14
+    }
+  }, "Choisir un exercice"), /*#__PURE__*/React.createElement("button", {
+    style: sx.smallGhostBtn,
+    onClick: onClose
+  }, "Fermer")), /*#__PURE__*/React.createElement("input", {
+    style: sx.textInput,
+    placeholder: "Rechercher…",
+    value: query,
+    onChange: e => setQuery(e.target.value)
+  }), /*#__PURE__*/React.createElement("div", {
+    style: {
+      maxHeight: 260,
+      overflowY: "auto"
+    }
+  }, filtered.map(e => /*#__PURE__*/React.createElement("button", {
+    key: e.id,
+    style: sx.listRow,
+    onClick: () => onPick(e.id)
+  }, /*#__PURE__*/React.createElement("span", null, e.name), /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: C.textDim,
+      fontSize: 12
+    }
+  }, CATEGORIES.find(c => c.id === e.category)?.label)))), !creating && /*#__PURE__*/React.createElement("button", {
+    style: sx.dashedBtn,
+    onClick: () => setCreating(true)
+  }, "+ Nouvel exercice"), creating && /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginTop: 8
+    }
+  }, /*#__PURE__*/React.createElement("input", {
+    style: sx.textInput,
+    placeholder: "Nom de l'exercice",
+    value: name,
+    onChange: e => setName(e.target.value)
+  }), /*#__PURE__*/React.createElement("select", {
+    style: sx.textInput,
+    value: cat,
+    onChange: e => setCat(e.target.value)
+  }, CATEGORIES.map(c => /*#__PURE__*/React.createElement("option", {
+    key: c.id,
+    value: c.id
+  }, c.label))), /*#__PURE__*/React.createElement("button", {
+    style: sx.primaryBtn,
+    onClick: () => {
+      if (!name.trim()) return;
+      onCreate(name.trim(), cat);
+      setName("");
+      setCreating(false);
+    }
+  }, "Créer et ajouter")));
 }
-
-function RoutinesTab({ data, onCreate, onDelete, onStart }) {
+function RoutinesTab({
+  data,
+  onCreate,
+  onDelete,
+  onStart
+}) {
   const [building, setBuilding] = useState(false);
   const [name, setName] = useState("");
   const [picked, setPicked] = useState([]);
   const [query, setQuery] = useState("");
-
-  const toggle = (id) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
-  const filtered = data.exercises.filter((e) => e.name.toLowerCase().includes(query.toLowerCase()));
-
-  return (
-    <div style={{ padding: 16 }}>
-      <div style={sx.sectionLabel}>Routines</div>
-      {data.routines.map((r) => (
-        <div key={r.id} style={sx.card}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <span style={{ fontWeight: 500 }}>{r.name}</span>
-            <div style={{ display: "flex", gap: 8 }}>
-              <button style={sx.smallGhostBtn} onClick={() => onDelete(r.id)}>Suppr.</button>
-              <button style={sx.smallAccentBtn} onClick={() => onStart(r)}>Lancer</button>
-            </div>
-          </div>
-          <div style={{ color: C.textDim, fontSize: 13, marginTop: 6 }}>
-            {r.exerciseIds.map((id) => data.exercises.find((e) => e.id === id)?.name).filter(Boolean).join(", ")}
-          </div>
-        </div>
-      ))}
-
-      {!building && <button style={sx.dashedBtn} onClick={() => setBuilding(true)}>+ Nouvelle routine</button>}
-
-      {building && (
-        <div style={sx.card}>
-          <input style={sx.textInput} placeholder="Nom de la routine" value={name} onChange={(e) => setName(e.target.value)} />
-          <input style={sx.textInput} placeholder="Rechercher un exercice…" value={query} onChange={(e) => setQuery(e.target.value)} />
-          <div style={{ fontSize: 13, color: C.textDim, margin: "6px 0 6px" }}>Exercices ({picked.length} sélectionnés)</div>
-          <div style={{ maxHeight: 260, overflowY: "auto" }}>
-            {filtered.map((e) => (
-              <label key={e.id} style={sx.checkRow}>
-                <input type="checkbox" checked={picked.includes(e.id)} onChange={() => toggle(e.id)} />
-                <span>{e.name}</span>
-              </label>
-            ))}
-          </div>
-          <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-            <button style={sx.smallGhostBtn} onClick={() => { setBuilding(false); setName(""); setPicked([]); }}>Annuler</button>
-            <button style={sx.primaryBtn} onClick={() => {
-              if (!name.trim() || picked.length === 0) return;
-              onCreate(name.trim(), picked);
-              setBuilding(false);
-              setName("");
-              setPicked([]);
-            }}>Enregistrer</button>
-          </div>
-        </div>
-      )}
-    </div>
-  );
+  const toggle = id => setPicked(p => p.includes(id) ? p.filter(x => x !== id) : [...p, id]);
+  const filtered = data.exercises.filter(e => e.name.toLowerCase().includes(query.toLowerCase()));
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      padding: 16
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: sx.sectionLabel
+  }, "Routines"), data.routines.map(r => /*#__PURE__*/React.createElement("div", {
+    key: r.id,
+    style: sx.card
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center"
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontWeight: 500
+    }
+  }, r.name), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 8
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    style: sx.smallGhostBtn,
+    onClick: () => onDelete(r.id)
+  }, "Suppr."), /*#__PURE__*/React.createElement("button", {
+    style: sx.smallAccentBtn,
+    onClick: () => onStart(r)
+  }, "Lancer"))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: C.textDim,
+      fontSize: 13,
+      marginTop: 6
+    }
+  }, r.exerciseIds.map(id => data.exercises.find(e => e.id === id)?.name).filter(Boolean).join(", ")))), !building && /*#__PURE__*/React.createElement("button", {
+    style: sx.dashedBtn,
+    onClick: () => setBuilding(true)
+  }, "+ Nouvelle routine"), building && /*#__PURE__*/React.createElement("div", {
+    style: sx.card
+  }, /*#__PURE__*/React.createElement("input", {
+    style: sx.textInput,
+    placeholder: "Nom de la routine",
+    value: name,
+    onChange: e => setName(e.target.value)
+  }), /*#__PURE__*/React.createElement("input", {
+    style: sx.textInput,
+    placeholder: "Rechercher un exercice…",
+    value: query,
+    onChange: e => setQuery(e.target.value)
+  }), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 13,
+      color: C.textDim,
+      margin: "6px 0 6px"
+    }
+  }, "Exercices (", picked.length, " sélectionnés)"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      maxHeight: 260,
+      overflowY: "auto"
+    }
+  }, filtered.map(e => /*#__PURE__*/React.createElement("label", {
+    key: e.id,
+    style: sx.checkRow
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "checkbox",
+    checked: picked.includes(e.id),
+    onChange: () => toggle(e.id)
+  }), /*#__PURE__*/React.createElement("span", null, e.name)))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 8,
+      marginTop: 12
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    style: sx.smallGhostBtn,
+    onClick: () => {
+      setBuilding(false);
+      setName("");
+      setPicked([]);
+    }
+  }, "Annuler"), /*#__PURE__*/React.createElement("button", {
+    style: sx.primaryBtn,
+    onClick: () => {
+      if (!name.trim() || picked.length === 0) return;
+      onCreate(name.trim(), picked);
+      setBuilding(false);
+      setName("");
+      setPicked([]);
+    }
+  }, "Enregistrer"))));
 }
-
-function HistoryTab({ data }) {
+function HistoryTab({
+  data
+}) {
   const [openId, setOpenId] = useState(null);
   const sorted = useMemo(() => [...data.workouts].sort((a, b) => b.startedAt - a.startedAt), [data.workouts]);
-
   if (sorted.length === 0) {
-    return <div style={{ padding: 24 }}><p style={{ color: C.textDim, fontSize: 14 }}>Aucune séance enregistrée pour l'instant.</p></div>;
+    return /*#__PURE__*/React.createElement("div", {
+      style: {
+        padding: 24
+      }
+    }, /*#__PURE__*/React.createElement("p", {
+      style: {
+        color: C.textDim,
+        fontSize: 14
+      }
+    }, "Aucune séance enregistrée pour l'instant."));
   }
-
-  return (
-    <div style={{ padding: 16 }}>
-      <div style={sx.sectionLabel}>Historique</div>
-      {sorted.map((w) => {
-        const doneSets = (w.sets || []).filter((s) => s.done);
-        const tonnage = doneSets.reduce((acc, s) => acc + (s.weight || 0) * (s.reps || 0), 0);
-        const isOpen = openId === w.id;
-        return (
-          <div key={w.id} style={sx.card}>
-            <button style={{ ...sx.listRow, padding: 0, border: "none" }} onClick={() => setOpenId(isOpen ? null : w.id)}>
-              <div>
-                <div style={{ fontWeight: 500 }}>{w.name}</div>
-                <div style={{ color: C.textDim, fontSize: 12 }}>
-                  {new Date(w.startedAt).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" })}
-                </div>
-              </div>
-              <div style={{ textAlign: "right" }}>
-                <div style={{ fontFamily: "monospace", fontWeight: 500 }}>{tonnage} kg</div>
-                <div style={{ color: C.textDim, fontSize: 12 }}>{doneSets.length} séries · {w.totalKcal || 0} kcal</div>
-              </div>
-            </button>
-            {isOpen && (
-              <div style={{ marginTop: 10, borderTop: `1px solid ${C.border}`, paddingTop: 10 }}>
-                {groupByExercise(doneSets, data.exercises).map(([exName, sets]) => (
-                  <div key={exName} style={{ marginBottom: 8 }}>
-                    <div style={{ fontSize: 13, fontWeight: 500 }}>{exName}</div>
-                    <div style={{ fontSize: 13, color: C.textDim, fontFamily: "monospace" }}>
-                      {sets.map((s) => `${s.weight}×${s.reps}`).join("  ")}
-                      {"  ·  1RM est. "}
-                      {Math.max(...sets.map((s) => estimate1RM(s.weight, s.reps)))} kg
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        );
-      })}
-    </div>
-  );
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      padding: 16
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: sx.sectionLabel
+  }, "Historique"), sorted.map(w => {
+    const doneSets = (w.sets || []).filter(s => s.done);
+    const tonnage = doneSets.reduce((acc, s) => acc + (s.weight || 0) * (s.reps || 0), 0);
+    const isOpen = openId === w.id;
+    return /*#__PURE__*/React.createElement("div", {
+      key: w.id,
+      style: sx.card
+    }, /*#__PURE__*/React.createElement("button", {
+      style: {
+        ...sx.listRow,
+        padding: 0,
+        border: "none"
+      },
+      onClick: () => setOpenId(isOpen ? null : w.id)
+    }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontWeight: 500
+      }
+    }, w.name), /*#__PURE__*/React.createElement("div", {
+      style: {
+        color: C.textDim,
+        fontSize: 12
+      }
+    }, new Date(w.startedAt).toLocaleDateString("fr-FR", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric"
+    }))), /*#__PURE__*/React.createElement("div", {
+      style: {
+        textAlign: "right"
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontFamily: "monospace",
+        fontWeight: 500
+      }
+    }, tonnage, " kg"), /*#__PURE__*/React.createElement("div", {
+      style: {
+        color: C.textDim,
+        fontSize: 12
+      }
+    }, doneSets.length, " séries · ", w.totalKcal || 0, " kcal"))), isOpen && /*#__PURE__*/React.createElement("div", {
+      style: {
+        marginTop: 10,
+        borderTop: `1px solid ${C.border}`,
+        paddingTop: 10
+      }
+    }, groupByExercise(doneSets, data.exercises).map(([exName, sets]) => /*#__PURE__*/React.createElement("div", {
+      key: exName,
+      style: {
+        marginBottom: 8
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 13,
+        fontWeight: 500
+      }
+    }, exName), /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 13,
+        color: C.textDim,
+        fontFamily: "monospace"
+      }
+    }, sets.map(s => `${s.weight}×${s.reps}`).join("  "), "  ·  1RM est. ", Math.max(...sets.map(s => estimate1RM(s.weight, s.reps))), " kg")))));
+  }));
 }
-
 function groupByExercise(sets, exercises) {
   const map = new Map();
   for (const s of sets) {
-    const name = exercises.find((e) => e.id === s.exerciseId)?.name || "Exercice";
+    const name = exercises.find(e => e.id === s.exerciseId)?.name || "Exercice";
     if (!map.has(name)) map.set(name, []);
     map.get(name).push(s);
   }
   return Array.from(map.entries());
 }
-
-const C = { bg: "#111110", card: "#191816", border: "#2c2a27", text: "#F2EFE9", textDim: "#8C8880", accent: "#D4763A" };
-
-const sx = {
-  appShell: { background: C.bg, color: C.text, fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif", minHeight: "100vh", display: "flex", flexDirection: "column" },
-  header: { display: "flex", justifyContent: "space-between", alignItems: "center", padding: "calc(env(safe-area-inset-top) + 16px) 16px 12px", borderBottom: `1px solid ${C.border}` },
-  logoBtn: { background: "transparent", border: "none", fontSize: 13, letterSpacing: "0.12em", fontWeight: 500, color: C.textDim, cursor: "pointer", padding: 0 },
-  restBadge: { fontFamily: "monospace", fontSize: 13, color: C.accent, border: `1px solid ${C.accent}`, borderRadius: 6, padding: "3px 8px" },
-  kcalBadge: { fontFamily: "monospace", fontSize: 13, color: C.textDim, border: `1px solid ${C.border}`, borderRadius: 6, padding: "3px 8px" },
-  settingsPanel: { padding: "10px 16px", borderBottom: `1px solid ${C.border}`, background: C.card },
-  body: { flex: 1, overflowY: "auto" },
-  nav: { display: "flex", borderTop: `1px solid ${C.border}`, paddingBottom: "env(safe-area-inset-bottom)" },
-  navBtn: { flex: 1, background: "transparent", border: "none", padding: "12px 0", fontSize: 13, fontWeight: 500, cursor: "pointer" },
-  sectionLabel: { fontSize: 12, letterSpacing: "0.06em", color: C.textDim, textTransform: "uppercase", marginBottom: 10 },
-  card: { background: C.card, border: `1px solid ${C.border}`, borderRadius: 10, padding: 14, marginBottom: 10 },
-  listRow: { width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", background: "transparent", border: `1px solid ${C.border}`, borderRadius: 8, padding: "12px 14px", marginBottom: 8, color: C.text, cursor: "pointer", textAlign: "left" },
-  primaryBtn: { width: "100%", background: C.accent, color: "#161412", border: "none", borderRadius: 8, padding: "12px 0", fontWeight: 500, fontSize: 14, cursor: "pointer", marginTop: 8 },
-  dashedBtn: { width: "100%", background: "transparent", border: `1px dashed ${C.border}`, borderRadius: 8, padding: "10px 0", color: C.textDim, fontSize: 13, cursor: "pointer", marginTop: 4 },
-  smallGhostBtn: { background: "transparent", border: `1px solid ${C.border}`, borderRadius: 6, padding: "6px 10px", color: C.textDim, fontSize: 12, cursor: "pointer" },
-  smallAccentBtn: { background: C.accent, border: "none", borderRadius: 6, padding: "6px 10px", color: "#161412", fontSize: 12, fontWeight: 500, cursor: "pointer" },
-  liveHeaderRow: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 },
-  exHeaderRow: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 },
-  restEditor: { display: "flex", alignItems: "center", gap: 4 },
-  restInput: { width: 44, background: "#0E0D0C", border: `1px solid ${C.border}`, borderRadius: 6, padding: "4px 4px", color: C.text, fontFamily: "monospace", fontSize: 12, textAlign: "center" },
-  setGridHeader: { display: "grid", gridTemplateColumns: "28px 1fr 1fr 60px", gap: 6, fontSize: 11, color: C.textDim, marginBottom: 4 },
-  setRow: { display: "grid", gridTemplateColumns: "28px 1fr 1fr 60px", gap: 6, alignItems: "center", marginBottom: 6 },
-  setIndex: { fontSize: 12, color: C.textDim, fontFamily: "monospace" },
-  numInput: { background: "#0E0D0C", border: `1px solid ${C.border}`, borderRadius: 6, padding: "8px 6px", color: C.text, fontFamily: "monospace", fontSize: 15, width: "100%", textAlign: "center" },
-  checkBtn: { border: `1px solid ${C.border}`, borderRadius: 6, width: 28, height: 34, fontSize: 14, cursor: "pointer" },
-  removeBtn: { background: "transparent", border: `1px solid ${C.border}`, borderRadius: 6, width: 28, height: 34, color: C.textDim, fontSize: 16, cursor: "pointer" },
-  ghostRow: { fontSize: 11, color: C.textDim, marginTop: 2, marginBottom: 4, fontFamily: "monospace" },
-  exFooterRow: { display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 4, gap: 8 },
-  addSetBtn: { flex: 1, background: "transparent", border: `1px solid ${C.border}`, borderRadius: 6, padding: "8px 0", color: C.text, fontSize: 13, cursor: "pointer" },
-  textInput: { width: "100%", background: "#0E0D0C", border: `1px solid ${C.border}`, borderRadius: 6, padding: "10px 10px", color: C.text, fontSize: 14, marginBottom: 8 },
-  checkRow: { display: "flex", alignItems: "center", gap: 8, fontSize: 14, padding: "4px 0" },
-  sessionTotal: { textAlign: "center", color: C.textDim, fontSize: 13, fontFamily: "monospace", padding: "14px 0 4px" },
+const C = {
+  bg: "#111110",
+  card: "#191816",
+  border: "#2c2a27",
+  text: "#F2EFE9",
+  textDim: "#8C8880",
+  accent: "#D4763A"
 };
-
-ReactDOM.createRoot(document.getElementById("root")).render(<Fonte />);
+const sx = {
+  appShell: {
+    background: C.bg,
+    color: C.text,
+    fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    minHeight: "100vh",
+    display: "flex",
+    flexDirection: "column"
+  },
+  header: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    padding: "calc(env(safe-area-inset-top) + 16px) 16px 12px",
+    borderBottom: `1px solid ${C.border}`
+  },
+  logoBtn: {
+    background: "transparent",
+    border: "none",
+    fontSize: 13,
+    letterSpacing: "0.12em",
+    fontWeight: 500,
+    color: C.textDim,
+    cursor: "pointer",
+    padding: 0
+  },
+  restBadge: {
+    fontFamily: "monospace",
+    fontSize: 13,
+    color: C.accent,
+    border: `1px solid ${C.accent}`,
+    borderRadius: 6,
+    padding: "3px 8px"
+  },
+  kcalBadge: {
+    fontFamily: "monospace",
+    fontSize: 13,
+    color: C.textDim,
+    border: `1px solid ${C.border}`,
+    borderRadius: 6,
+    padding: "3px 8px"
+  },
+  settingsPanel: {
+    padding: "10px 16px",
+    borderBottom: `1px solid ${C.border}`,
+    background: C.card
+  },
+  body: {
+    flex: 1,
+    overflowY: "auto"
+  },
+  nav: {
+    display: "flex",
+    borderTop: `1px solid ${C.border}`,
+    paddingBottom: "env(safe-area-inset-bottom)"
+  },
+  navBtn: {
+    flex: 1,
+    background: "transparent",
+    border: "none",
+    padding: "12px 0",
+    fontSize: 13,
+    fontWeight: 500,
+    cursor: "pointer"
+  },
+  sectionLabel: {
+    fontSize: 12,
+    letterSpacing: "0.06em",
+    color: C.textDim,
+    textTransform: "uppercase",
+    marginBottom: 10
+  },
+  card: {
+    background: C.card,
+    border: `1px solid ${C.border}`,
+    borderRadius: 10,
+    padding: 14,
+    marginBottom: 10
+  },
+  listRow: {
+    width: "100%",
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    background: "transparent",
+    border: `1px solid ${C.border}`,
+    borderRadius: 8,
+    padding: "12px 14px",
+    marginBottom: 8,
+    color: C.text,
+    cursor: "pointer",
+    textAlign: "left"
+  },
+  primaryBtn: {
+    width: "100%",
+    background: C.accent,
+    color: "#161412",
+    border: "none",
+    borderRadius: 8,
+    padding: "12px 0",
+    fontWeight: 500,
+    fontSize: 14,
+    cursor: "pointer",
+    marginTop: 8
+  },
+  dashedBtn: {
+    width: "100%",
+    background: "transparent",
+    border: `1px dashed ${C.border}`,
+    borderRadius: 8,
+    padding: "10px 0",
+    color: C.textDim,
+    fontSize: 13,
+    cursor: "pointer",
+    marginTop: 4
+  },
+  smallGhostBtn: {
+    background: "transparent",
+    border: `1px solid ${C.border}`,
+    borderRadius: 6,
+    padding: "6px 10px",
+    color: C.textDim,
+    fontSize: 12,
+    cursor: "pointer"
+  },
+  smallAccentBtn: {
+    background: C.accent,
+    border: "none",
+    borderRadius: 6,
+    padding: "6px 10px",
+    color: "#161412",
+    fontSize: 12,
+    fontWeight: 500,
+    cursor: "pointer"
+  },
+  liveHeaderRow: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 14
+  },
+  exHeaderRow: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 10
+  },
+  restEditor: {
+    display: "flex",
+    alignItems: "center",
+    gap: 4
+  },
+  restInput: {
+    width: 44,
+    background: "#0E0D0C",
+    border: `1px solid ${C.border}`,
+    borderRadius: 6,
+    padding: "4px 4px",
+    color: C.text,
+    fontFamily: "monospace",
+    fontSize: 12,
+    textAlign: "center"
+  },
+  setGridHeader: {
+    display: "grid",
+    gridTemplateColumns: "28px 1fr 1fr 60px",
+    gap: 6,
+    fontSize: 11,
+    color: C.textDim,
+    marginBottom: 4
+  },
+  setRow: {
+    display: "grid",
+    gridTemplateColumns: "28px 1fr 1fr 60px",
+    gap: 6,
+    alignItems: "center",
+    marginBottom: 6
+  },
+  setIndex: {
+    fontSize: 12,
+    color: C.textDim,
+    fontFamily: "monospace"
+  },
+  numInput: {
+    background: "#0E0D0C",
+    border: `1px solid ${C.border}`,
+    borderRadius: 6,
+    padding: "8px 6px",
+    color: C.text,
+    fontFamily: "monospace",
+    fontSize: 15,
+    width: "100%",
+    textAlign: "center"
+  },
+  checkBtn: {
+    border: `1px solid ${C.border}`,
+    borderRadius: 6,
+    width: 28,
+    height: 34,
+    fontSize: 14,
+    cursor: "pointer"
+  },
+  removeBtn: {
+    background: "transparent",
+    border: `1px solid ${C.border}`,
+    borderRadius: 6,
+    width: 28,
+    height: 34,
+    color: C.textDim,
+    fontSize: 16,
+    cursor: "pointer"
+  },
+  ghostRow: {
+    fontSize: 11,
+    color: C.textDim,
+    marginTop: 2,
+    marginBottom: 4,
+    fontFamily: "monospace"
+  },
+  exFooterRow: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginTop: 4,
+    gap: 8
+  },
+  addSetBtn: {
+    flex: 1,
+    background: "transparent",
+    border: `1px solid ${C.border}`,
+    borderRadius: 6,
+    padding: "8px 0",
+    color: C.text,
+    fontSize: 13,
+    cursor: "pointer"
+  },
+  textInput: {
+    width: "100%",
+    background: "#0E0D0C",
+    border: `1px solid ${C.border}`,
+    borderRadius: 6,
+    padding: "10px 10px",
+    color: C.text,
+    fontSize: 14,
+    marginBottom: 8
+  },
+  checkRow: {
+    display: "flex",
+    alignItems: "center",
+    gap: 8,
+    fontSize: 14,
+    padding: "4px 0"
+  },
+  sessionTotal: {
+    textAlign: "center",
+    color: C.textDim,
+    fontSize: 13,
+    fontFamily: "monospace",
+    padding: "14px 0 4px"
+  }
+};
+ReactDOM.createRoot(document.getElementById("root")).render(/*#__PURE__*/React.createElement(Fonte, null));
 </script>
 
 <script>
